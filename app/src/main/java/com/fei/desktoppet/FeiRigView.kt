@@ -138,9 +138,9 @@ class FeiRigView @JvmOverloads constructor(
         updateEarFlick(now)
         lookX += (lookTargetX - lookX) * .14f
         lookY += (lookTargetY - lookY) * .14f
-        val scale = minOf(width.toFloat() / base.width, height.toFloat() / base.height)
-        val left = (width - base.width * scale) * .5f
-        val top = (height - base.height * scale) * .5f
+        val scale = minOf(width.toFloat() / base.width.toFloat(),height.toFloat() / base.height.toFloat())
+        val left = (width.toFloat() - base.width.toFloat() * scale) * .5f
+        val top = (height.toFloat() - base.height.toFloat() * scale) * .5f
         targetRect.set(left, top, left + 1200f * scale, top + 1200f * scale)
 
         val gaitSpeed = when (motionMode) {
