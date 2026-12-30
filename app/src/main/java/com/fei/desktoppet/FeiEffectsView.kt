@@ -2,7 +2,6 @@ package com.fei.desktoppet
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
