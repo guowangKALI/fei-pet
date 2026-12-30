@@ -17,6 +17,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -41,6 +44,8 @@ class FeiOverlayService : Service() {
     private var lastY = 0f
     private var longPressTask: Runnable? = null
     private var idleTask: Runnable? = null
+    private var idleMotion: AnimatorSet? = null
+    private lateinit var effects: FeiEffectsView
 
     override fun onCreate() {
         super.onCreate()
@@ -75,6 +80,8 @@ class FeiOverlayService : Service() {
             contentDescription = "蜚桌宠，可拖动、点击或上滑互动"
         }
         root.addView(pet, FrameLayout.LayoutParams(width, height - (38 * density).toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        effects = FeiEffectsView(this)
+        root.addView(effects, FrameLayout.LayoutParams(width, height - (38 * density).toInt(), Gravity.TOP or Gravity.CENTER_HORIZONTAL))
 
         val controls = FrameLayout(this)
         val bar = android.widget.LinearLayout(this).apply {
@@ -109,6 +116,7 @@ class FeiOverlayService : Service() {
             y = (resources.displayMetrics.heightPixels * 0.18f).toInt()
         }
         wm.addView(root, params)
+        startIdleMotion()
         pet.setOnTouchListener { _, event -> handleTouch(event); true }
     }
 
@@ -154,39 +162,60 @@ class FeiOverlayService : Service() {
         }
     }
 
+    private fun stopIdleMotion() {
+        idleMotion?.cancel()
+        idleMotion = null
+    }
+
+    /** Continuous breathing and gentle weight shift while Fei is resting. */
+    private fun startIdleMotion() {
+        if (!::pet.isInitialized) return
+        stopIdleMotion()
+        val bob = ObjectAnimator.ofFloat(pet, View.TRANSLATION_Y, 0f, -5f, 0f).apply { duration = 2600; repeatCount = ObjectAnimator.INFINITE; interpolator = AccelerateDecelerateInterpolator() }
+        val sway = ObjectAnimator.ofFloat(pet, View.ROTATION, -1.0f, 1.0f, -1.0f).apply { duration = 4200; repeatCount = ObjectAnimator.INFINITE; interpolator = AccelerateDecelerateInterpolator() }
+        val breathe = ObjectAnimator.ofFloat(pet, View.SCALE_Y, 1f, 1.018f, 1f).apply { duration = 3100; repeatCount = ObjectAnimator.INFINITE; interpolator = AccelerateDecelerateInterpolator() }
+        idleMotion = AnimatorSet().apply { playTogether(bob, sway, breathe); start() }
+    }
+
     private fun sleepPet() {
+        stopIdleMotion()
         if (transformed) {
             toggleForm()
         }
         setPose("fei_sleep.webp")
         pet.animate().cancel()
-        pet.animate().translationY(4f).rotation(1f).setDuration(700).start()
+        pet.animate().translationY(4f).rotation(1f).setDuration(700)
+            .withEndAction { startIdleMotion() }.start()
         scheduleIdle(7000)
     }
 
     private fun happy() {
+        stopIdleMotion()
         if (transformed) { setPose("fei_transform.webp"); pulse() }
         else setPose("fei_happy.webp")
         pet.animate().cancel()
         pet.animate().translationY(-24f).setDuration(220).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction {
-            pet.animate().translationY(0f).setDuration(260).start()
+            pet.animate().translationY(0f).setDuration(260).withEndAction { startIdleMotion() }.start()
         }.start()
         scheduleIdle(2400)
     }
 
     private fun jump() {
+        stopIdleMotion()
         if (transformed) setPose("fei_transform.webp") else setPose("fei_happy.webp")
         pet.animate().cancel()
         pet.animate().translationY(-90f).setDuration(350).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction {
-            pet.animate().translationY(0f).setDuration(400).start()
+            pet.animate().translationY(0f).setDuration(400).withEndAction { startIdleMotion() }.start()
         }.start()
         scheduleIdle(1800)
     }
 
     private fun toggleForm() {
+        stopIdleMotion()
         transformed = !transformed
         setPose(if (transformed) "fei_transform.webp" else "fei_idle.webp")
         pulse()
+        pet.animate().withEndAction { startIdleMotion() }
         scheduleIdle(3000)
     }
 
@@ -207,9 +236,9 @@ class FeiOverlayService : Service() {
         val task = Runnable {
             if (!::pet.isInitialized) return@Runnable
             if (!transformed && Random.nextInt(4) == 0) setPose("fei_proud.webp") else setPose(if (transformed) "fei_transform.webp" else "fei_idle.webp")
-            pet.animate().translationY(-7f).setDuration(1300).withEndAction {
-                pet.animate().translationY(0f).setDuration(1300).start()
-            }.start()
+            stopIdleMotion()
+            pet.animate().cancel()
+            pet.animate().translationY(-7f).rotation(0f).setDuration(650).withEndAction { startIdleMotion() }.start()
             scheduleIdle(6500)
         }
         idleTask = task
@@ -218,6 +247,7 @@ class FeiOverlayService : Service() {
 
     override fun onDestroy() {
         idleTask?.let(handler::removeCallbacks)
+        stopIdleMotion()
         longPressTask?.let(handler::removeCallbacks)
         handler.removeCallbacksAndMessages(null)
         if (::root.isInitialized) runCatching { wm.removeView(root) }

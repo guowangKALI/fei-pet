@@ -7,6 +7,14 @@
 - 项目没有 Gradle Wrapper，因此工作流通过 `gradle/actions/setup-gradle@v4` 安装 Gradle 8.9，再直接运行 `gradle assembleDebug`。
 - 工作流会先检查 `settings.gradle.kts`、`build.gradle.kts` 和 `app/build.gradle.kts` 是否位于仓库根目录，避免项目目录层级放错。
 
+## 2.0 视觉与动画升级
+- 五张 WebP 角色图已去除与画面边缘连通的白色背景，改为透明背景（保留角色内部白色毛发）。
+- 新增持续呼吸、轻微左右重心摆动和上下浮动的待机动画。
+- 新增柔和金蓝色光晕与漂浮星点粒子。
+- 点击、跳跃、睡觉、变身动作结束后平滑回到待机动画。
+
+说明：当前素材仍是整张角色立绘，因此这版实现的是连续整体动作与氛围特效；真正独立的眨眼、耳朵、四肢和尾巴骨骼动画，需要分层角色素材或专门绘制的动作帧，不能仅靠现有整张图无损拆出。
+
 ## 当前实现
 - 五张角色图已转换为 WebP 并内嵌在 `app/src/main/assets/`。
 - 使用 Android `TYPE_APPLICATION_OVERLAY` 系统悬浮窗。
