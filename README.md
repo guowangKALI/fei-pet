@@ -1,47 +1,92 @@
-# 蜚 · FEI 系统悬浮桌宠（Android Studio 项目）
+# FEI Desktop Pet 2.5 — Rig Motion Refinement
 
-目标设备：小米 Pad 8 Pro / Android 8.0+（项目 targetSdk 35）。
+## What's new
+- Tail mesh deformation: the tail root stays anchored while the outer section follows a soft wave.
+- Independent left/right ear timing and recoil.
+- Separate shoulder and hip motion channels for idle, walk, happy, jump, and sleep states.
+- Dragging switches the rig into a walk-like gait; releasing returns it to idle.
+- Existing sleep pose remains available; rig movement is kept subtle during normal idle.
+- Existing overlay controls, drag, transform form, and source assets are retained.
 
-## 本次修复
-- GitHub Actions 不再执行 `chmod +x gradlew`。
-- 项目没有 Gradle Wrapper，因此工作流通过 `gradle/actions/setup-gradle@v4` 安装 Gradle 8.9，再直接运行 `gradle assembleDebug`。
-- 工作流会先检查 `settings.gradle.kts`、`build.gradle.kts` 和 `app/build.gradle.kts` 是否位于仓库根目录，避免项目目录层级放错。
+## Build
+This is an Android Studio project. Open `fei-pet-main`, use JDK 17 and Gradle 8.9 or compatible Android Gradle Plugin tooling, then build `:app:assembleDebug`.
 
-## 2.0 视觉与动画升级
-- 五张 WebP 角色图已去除与画面边缘连通的白色背景，改为透明背景（保留角色内部白色毛发）。
-- 新增持续呼吸、轻微左右重心摆动和上下浮动的待机动画。
-- 新增柔和金蓝色光晕与漂浮星点粒子。
-- 点击、跳跃、睡觉、变身动作结束后平滑回到待机动画。
+The project uses 2D cut-out layers and bitmap-mesh deformation, not a full 3D or deformable skeletal model. Inspect the APK on-device for alignment and seam quality before replacing a known-good release.
 
-说明：当前素材仍是整张角色立绘，因此这版实现的是连续整体动作与氛围特效；真正独立的眨眼、耳朵、四肢和尾巴骨骼动画，需要分层角色素材或专门绘制的动作帧，不能仅靠现有整张图无损拆出。
 
-## 当前实现
-- 五张角色图已转换为 WebP 并内嵌在 `app/src/main/assets/`。
-- 使用 Android `TYPE_APPLICATION_OVERLAY` 系统悬浮窗。
-- 拖动角色移动位置。
-- 单击互动、双击开心、上滑跳跃、长按切换普通/变身形态。
-- 悬浮控制条可切换形态或关闭桌宠。
-- 前台服务通知显示运行状态。
-- 变身只使用原始变身图，不叠加穿过角色的线条。
+## FEI Pet 2.6
+- Added subtle gaze catchlight tracking while dragging the pet.
+- Added occasional independent ear flicks with eased recovery.
+- Added a happy expression mouth overlay.
+- Kept original transformation artwork and existing overlay controls.
 
-## GitHub Actions 云端构建（推荐）
-1. 下载并解压本项目 ZIP。
-2. 打开解压后的 `FeiDesktopPet` 文件夹。
-3. 将该文件夹**里面的所有内容**上传到 GitHub 仓库根目录。注意：不要把整个 `FeiDesktopPet` 文件夹再套一层上传；`.github` 是隐藏文件夹，必须一并上传。
-4. 检查仓库首页能直接看到 `settings.gradle.kts`、`build.gradle.kts`、`app/` 和 `.github/`。
-5. 进入 Actions，选择 `Build Fei Desktop Pet APK`，点击 `Run workflow`。
-6. 成功后打开本次运行页面，在 Artifacts 下载 `FeiDesktopPet-debug-apk`，解压得到 `app-debug.apk`。
+Build: `gradle assembleDebug` with JDK 17 and Gradle 8.9.
 
-## Android Studio 本地构建
-1. 用 Android Studio 打开 `FeiDesktopPet` 文件夹（不是外层目录）。
-2. 等待 Gradle Sync 完成。
-3. 选择 Build > Build Bundle(s) / APK(s) > Build APK(s)。
-4. APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`。
 
-## 平板安装
-1. 将 `app-debug.apk` 传到小米 Pad 8 Pro。
-2. 安装并打开“蜚桌宠”。
-3. 按提示授予“显示在其他应用上层/悬浮窗”权限。
-4. 返回应用，点击启动桌宠。
+## FEI Pet 2.7 — Face and Expression Refinement
+- Added separate pupil-core redraws so gaze can shift inside each iris instead of moving only catchlights.
+- Added neutral, happy, curious, surprised, and sleepy mouth overlays.
+- Mapped idle, walk, happy, jump, and sleep motion modes to matching face expressions.
+- Kept the original base artwork and transformation artwork unchanged.
 
-注意：这是调试版 APK。首次启动悬浮窗需要用户主动授予权限。小米系统可能需要允许后台运行/自启动。
+Build: JDK 17 + Gradle 8.9; run `gradle assembleDebug`. Inspect pupil alignment and muzzle color on the target device before replacing a known-good APK. This remains a 2D layered rig, not a full 3D skeletal model.
+
+
+## FEI Pet 2.8 — Mouth & Interaction Animation
+
+- Adds a short, smoothly pulsing mouth animation when Fei reacts to a tap or jump.
+- Uses a small tongue accent during wider mouth openings.
+- Stops the speaking animation when Fei enters sleep or changes form.
+- Keeps the existing 2D cut-out rig, tail mesh, gaze, blink, ear and limb animation.
+
+Build status: source updated; Android APK build must be verified by GitHub Actions.
+
+
+## FEI Pet 2.9 — Emotion & Mood Loop
+
+- Adds an autonomous idle mood cycle for the Q-form character.
+- Recent touch/drag actions take priority over idle mood changes.
+- Idle moods transition between neutral, curious, happy, and sleepy.
+- Dragging encourages a curious expression; taps/happy actions and jumps trigger matching expressions.
+- Ear sway amplitude responds subtly to the current facial emotion.
+- Transformed form keeps its original artwork and palette; autonomous Q-form mood changes are paused while transformed.
+- Version: 2.9 (versionCode 9).
+
+Build verification: source package prepared; Android APK compilation must be confirmed by GitHub Actions.
+
+
+## FEI Pet 3.0 — Action State Machine
+
+- Introduces one central action controller for idle, walk, run, happy, jump, sleep, transform and reaction states.
+- Drag velocity selects walk or run; release returns to idle before gesture-specific actions.
+- The 2D rig receives coordinated mode changes for gait, tail mesh strength, ear motion and expression.
+- Existing Q-form rig and transformed-form artwork/palette are retained. The transformed artwork remains a single image and does not gain independent part animation in this version.
+- Version: 3.0 (versionCode 10).
+
+Build verification: source package prepared and ZIP integrity checked; run GitHub Actions to verify Android compilation and inspect animation alignment on device.
+
+
+## FEI Pet 3.1 — Interaction Polish
+
+- Adds velocity-smoothed drag movement and bounded inertial glide after release.
+- Cancels glide immediately when the user touches the pet again.
+- Keeps the sleep pose persistent until the next touch wakes the pet.
+- Prevents a queued idle timer from overwriting the sleep state.
+- Keeps the existing Q-form rig, transformed artwork, action states, and overlay controls.
+- Android version: 3.1 (versionCode 11).
+
+Build status: source package prepared. Run the GitHub Actions workflow to verify Android compilation and install the resulting APK on the target device.
+
+
+## FEI Pet 4.0 — Release Candidate
+
+### Finalization and reliability pass
+- Fixes sleep/wake form preservation: entering sleep no longer toggles the selected form behind the scenes.
+- Waking restores the exact form selected before sleep.
+- Prevents the idle pose scheduler from replacing poses while dragging or while a fling is active.
+- Adds accessibility descriptions and keyboard focusability to overlay controls.
+- Keeps existing idle, walk/run, happy, jump, transform, gaze, blink, mouth, tail and limb animation systems.
+- App version: 4.0 (versionCode 20).
+
+### Release validation
+This source package has been structurally packaged and ZIP integrity checked. It has **not** been compiled or device-tested in this environment. Treat 4.0 as a release candidate until GitHub Actions succeeds and the APK is tested on the target Android tablet.
